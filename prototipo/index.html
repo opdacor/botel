@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f1eb">
+<title>Botel | Economía Circular (prototipo)</title>
+<link rel="icon" type="image/png" href="img/icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;
+  --paper:#f2f1eb;--ink:#1b2638;--muted:#465063;--navy:#1e2d48;--green:#1f8a3b;--lime:#a8d84a;--teal:#38a3ae;--luz:#fff4e6;
+  --line:rgba(30,45,72,.16);--dot:rgba(30,45,72,.07);
+  --ease:cubic-bezier(.16,1,.3,1);--fd:'Montserrat',system-ui,sans-serif;--fb:'DM Sans',system-ui,sans-serif;
+  --gut:clamp(20px,6vw,96px)}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p,ul,ol,figure{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 clamp(1rem,.95rem + .25vw,1.15rem)/1.55 var(--fb);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body.cargando{overflow:hidden}
+img{display:block;max-width:100%}
+ul,ol{padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
+.hl{color:var(--green)}
+
+/* Capas fijas, de atrás hacia adelante */
+#bg,#puntos,#nombre,#tarde,#gl,#foto{position:fixed;inset:0;pointer-events:none}
+#bg{z-index:0}
+#puntos{z-index:0;background-image:radial-gradient(var(--dot) 1px,transparent 1.4px),radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:23px 23px,37px 37px;background-position:0 0,11px 17px}
+#nombre{z-index:1;text-align:center;padding-top:9vh;font:800 min(11.5vw,20vh)/1 var(--fd);letter-spacing:-.045em;color:#fff;opacity:0;white-space:nowrap}
+#tarde{z-index:2;opacity:0;overflow:hidden;background:linear-gradient(#8a7fae 0%,#b9a5c9 45%,#dfb9c6 75%)}
+#tarde img{position:absolute;bottom:-2vh;right:-3vw;width:max(106vw,calc(88vh*1.96));max-width:none;will-change:transform}
+#tarde img[data-p='2.2']{-webkit-mask-image:linear-gradient(transparent,#000 24%);mask-image:linear-gradient(transparent,#000 24%)}
+#velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(24,18,46,.9) 0%,rgba(24,18,46,.74) 34%,transparent 62%)}
+#gl{z-index:3;width:100%;height:100%}
+#foto{z-index:3;visibility:hidden}
+#foto img{position:absolute;left:0;top:0;max-width:none}
+#foto i{position:absolute;left:0;top:0;background:radial-gradient(closest-side,rgba(20,25,30,.55),rgba(20,25,30,.22) 55%,transparent)}
+main{position:relative;z-index:4}
+
+/* Carga: la misma botella que se llena y brota */
+#carga{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:22px;background:var(--paper);transition:opacity .5s,visibility .5s}
+#carga.fin{opacity:0;visibility:hidden}
+#carga>img{width:clamp(200px,24vw,320px);height:auto}
+#carga svg{width:84px}
+#carga p{font-weight:500;font-size:.88rem;color:var(--muted)}
+#ldBarra{width:min(260px,60vw);height:3px;border-radius:9px;background:var(--line);overflow:hidden}
+#ldBarra i{display:block;height:100%;background:linear-gradient(90deg,var(--lime),var(--green),var(--teal));transform-origin:0 0;transform:scaleX(0)}
+
+/* Cabecera, progreso e índice */
+header{position:fixed;inset:0 0 auto;z-index:30;height:76px;display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.4vw,30px);padding:0 16px;transition:color .4s;color:var(--ink)}
+header img{height:40px;width:auto;margin-right:clamp(0px,1vw,14px);opacity:0;transition:opacity .4s}
+header.con img{opacity:1}
+header button{all:unset;cursor:pointer;font:600 .9rem var(--fd);padding:12px 0;white-space:nowrap}
+header button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+header button:focus-visible,#indice button:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
+#avance{position:fixed;inset:0 0 auto;height:4px;z-index:31}
+#avance i{display:block;height:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,var(--lime),#2fae4a,var(--teal))}
+#indice{position:fixed;z-index:6;right:14px;top:50%;translate:0 -50%;display:grid;transition:color .4s}
+#indice button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:30px;padding:0 6px;font:600 .8rem var(--fb)}
+#indice span{opacity:0;transition:opacity .2s}
+#indice i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.4;transition:.3s}
+#indice [aria-current] i{opacity:1;height:24px;border-radius:4px}
+#indice button:hover span,#indice button:focus-visible span{opacity:1}
+.noche header,.noche #indice{color:var(--luz)}
+.noche header img{content:url(img/logo-claro.webp)}
+header.solida{background:#f2f1ebf2;box-shadow:0 1px 0 var(--line)}
+
+/* Escenas */
+.escena{position:relative}
+.fija{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.copy{position:absolute;left:var(--gut);top:52%;translate:0 -50%;width:min(41vw,560px);display:grid;gap:20px;justify-items:start}
+.copy.der{left:auto;right:calc(var(--gut) + 24px)}
+h1,h2{font-family:var(--fd);font-weight:800;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.1rem,4.7vw,4.3rem)}
+h2{font-size:clamp(1.9rem,3.9vw,3.5rem)}
+.copy p{color:var(--muted);max-width:48ch}
+.copy>.logo{width:clamp(200px,22vw,330px);height:auto;margin-bottom:10px}
+.baja{display:inline-flex;gap:10px;font-weight:700;align-items:center}
+.baja svg{animation:baja 1.8s ease-in-out infinite}
+@keyframes baja{50%{transform:translateY(6px)}}
+
+.pasos{display:grid;gap:12px;width:100%}
+.pasos li{display:grid;grid-template-columns:8.4rem 1fr;gap:14px;opacity:.4;transition:opacity .35s;padding-top:12px;position:relative;line-height:1.4}
+.pasos li::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:2px;background:var(--green);transform-origin:0 0;transform:scaleX(var(--v,0))}
+.pasos li.on{opacity:1}
+.pasos b{font-family:var(--fd)}
+
+#s3 .copy{width:min(50vw,680px)}
+.bloques{display:grid;grid-template-columns:1fr 1fr;gap:22px 32px}
+.bloques h3{font:700 1.08rem/1.2 var(--fd);margin-bottom:5px}
+.bloques p{font-size:1rem;line-height:1.5}
+.bloques b{color:var(--ink)}
+
+#s4 .copy{top:50%;width:min(29vw,400px);gap:14px}
+#s4 h2{font-size:clamp(1.8rem,3vw,2.7rem)}
+.precio{font:800 clamp(1.7rem,2.6vw,2.4rem)/1 var(--fd);color:var(--ink)!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:#12703a;color:#fff;font-weight:700;text-decoration:none;padding:14px 22px;border-radius:999px;transition:background .2s}
+.btn:hover{background:#0c5229}
+.cuidados{position:absolute;right:calc(var(--gut) + 24px);top:50%;translate:0 -50%;width:min(24vw,310px);display:grid;gap:12px}
+.cuidados h3{font:700 1.1rem var(--fd)}
+.cuidados li{border-top:1px solid rgba(27,38,56,.24);padding-top:10px;font-size:1rem;line-height:1.4;margin-top:10px}
+.cuidados b{display:block;font-family:var(--fd);font-size:.95rem}
+.minis{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:safe center;gap:8px;padding:4px var(--gut);overflow-x:auto;scrollbar-width:none}
+.minis button{flex:none;cursor:pointer;width:62px;height:72px;padding:5px;border:2px solid transparent;border-radius:14px;background:#ffffff80;transition:background .2s,border-color .2s}
+.minis button:hover{background:#fff}
+.minis button[aria-pressed=true]{background:#fff;border-color:var(--ink)}
+.minis img{width:100%;height:100%;object-fit:contain}
+
+#s5 .copy{color:var(--luz);width:min(40vw,560px);gap:16px}
+#s5 .copy p{color:#f1e4ee}
+.ocho{font:800 clamp(4.6rem,11vw,9.5rem)/.85 var(--fd);letter-spacing:-.06em;color:#ffcf8a;font-variant-numeric:tabular-nums}
+
+.ruta{height:100%;display:grid;grid-template-rows:auto 1fr;padding:92px calc(var(--gut) + 10px) 30px;gap:8px}
+.ruta h2{text-align:center}
+.ruta>div>p{text-align:center;text-wrap:balance;color:var(--muted);max-width:60ch;margin:10px auto 0}
+.paradas{--g:clamp(16px,3vw,48px);display:grid;grid-template-columns:repeat(3,1fr);gap:var(--g);align-self:center}
+.parada{text-align:center;display:grid;justify-items:center;gap:6px;align-content:start}
+.lugar{height:35vh;width:100%;position:relative;margin-bottom:28px}
+.lugar::after{content:"";position:absolute;bottom:-22px;left:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:var(--paper);border:4px solid var(--green)}
+.parada:not(:last-child) .lugar::before{content:"";position:absolute;bottom:-16px;left:calc(50% + 14px);width:calc(100% + var(--g) - 28px);border-top:3px dashed #1f8a3b70}
+.parada h3{font:700 clamp(1.05rem,1.6vw,1.35rem)/1.2 var(--fd)}
+.parada p{color:var(--muted);font-size:1rem;line-height:1.45;max-width:32ch}
+.parada p b{color:var(--ink)}
+
+/* Cierre */
+#cierre{position:relative;isolation:isolate;overflow:hidden;background:var(--paper)}
+#cierre>.fondo{position:absolute;z-index:-1;left:50%;bottom:0;width:min(100%,900px);translate:-50% 0;opacity:.3;-webkit-mask-image:linear-gradient(transparent,#000 45%);mask-image:linear-gradient(transparent,#000 45%)}
+.contacto{max-width:1120px;margin:auto;padding:15vh var(--gut) 9vh;display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(28px,6vw,80px);align-items:center}
+.contacto>div{display:grid;gap:20px;justify-items:start}
+.contacto p{max-width:52ch}
+.qr{justify-self:center;text-align:center;color:inherit;text-decoration:none;font-weight:600;display:grid;gap:12px}
+.qr img{width:clamp(200px,20vw,270px);height:auto;border-radius:18px}
+.final{text-align:center;padding:6vh var(--gut) 15vh;display:grid;justify-items:center;gap:26px}
+.final img{width:clamp(220px,26vw,360px);height:auto}
+footer{text-align:center;font-size:.92rem;padding-bottom:22px}
+.cinta{border-block:1px solid var(--line);padding:15px 0;overflow:hidden;margin-bottom:20px}
+.cinta div{display:inline-flex;align-items:center;white-space:nowrap;font:800 clamp(1rem,2vw,1.5rem) var(--fd);animation:cinta 34s linear infinite}
+.cinta span{padding:0 22px}.cinta i{width:8px;height:8px;border-radius:50%;background:#92c11c}
+@keyframes cinta{to{transform:translateX(-50%)}}
+.opd{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-height:44px}
+#fallo{display:none;position:fixed;z-index:90;inset:auto 16px 16px;background:#fff;padding:14px 18px;border-radius:12px}
+
+@media (max-width:760px){
+  header{height:60px;gap:15px;justify-content:center}header img{display:none}header button{font-size:.8rem}
+  #indice{right:2px}#indice span{display:none}
+  .copy,.copy.der,#s3 .copy{left:var(--gut);right:calc(var(--gut) + 12px);width:auto;top:auto;bottom:4vh;translate:none;gap:12px}
+  .copy>.logo{width:150px;margin:0}
+  .pasos{gap:7px}.pasos li{grid-template-columns:6.6rem 1fr;padding-top:7px;font-size:.95rem;line-height:1.3;gap:8px}
+  .bloques{gap:12px 16px}.bloques h3{font-size:.98rem;margin-bottom:3px}.bloques p{font-size:.88rem;line-height:1.38}
+  #nombre{padding-top:10vh;font-size:14vw}
+  #s4 .copy{top:auto;left:var(--gut);right:calc(var(--gut) + 12px);width:auto;bottom:calc(4vh + 170px);grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+  #s4 h2{font-size:1.45rem}#s4 .copy .desc{display:none}#s4 .precio{font-size:1.35rem}#s4 .copy .btn{grid-column:1/-1;width:100%;padding:12px}
+  .cuidados{top:auto;translate:none;bottom:106px;left:0;right:0;width:auto;gap:0}
+  .cuidados h3{display:none}.cuidados ul{display:flex;gap:18px;overflow-x:auto;padding:0 var(--gut);scrollbar-width:none}
+  .cuidados li{flex:0 0 62%;margin:0;font-size:.92rem;line-height:1.3;padding-top:7px}
+  .minis{justify-content:flex-start;bottom:14px}
+  #tarde img{right:-46vw;width:auto;height:58vh;bottom:-1vh}
+  #velo{background:linear-gradient(rgba(24,18,46,.92) 0%,rgba(24,18,46,.8) 44%,transparent 68%)}
+  #s5 .copy{top:72px;bottom:auto;width:auto;gap:10px}#s5 h2{font-size:1.6rem}#s5 .copy p{font-size:.96rem;line-height:1.42}
+  .ruta{padding:72px 26px 14px}.ruta h2{text-align:left}.ruta>div>p{display:none}
+  .paradas{grid-template-columns:1fr;gap:12px;width:100%}
+  .parada{grid-template-columns:108px 1fr;text-align:left;justify-items:start;align-content:center;column-gap:16px;row-gap:3px}
+  .lugar{grid-row:1/4;height:20vh;margin:0}.parada h3{align-self:end}.parada .btn{align-self:start}.parada .btn{white-space:nowrap;padding:12px 18px}
+  .parada:not(:last-child) .lugar::before{left:calc(50% - 1px);bottom:auto;top:calc(100% + 24px);width:0;height:calc(100% - 26px);border:0;border-left:3px dashed #1f8a3b50}
+  .contacto{grid-template-columns:1fr;padding-top:9vh}
+}
+@media (prefers-reduced-motion:reduce){.baja svg,.cinta div{animation:none}}
+</style>
+</head>
+<body class="cargando">
+<div id="carga">
+  <img src="img/logo.webp" alt="Botel" width="900" height="432">
+  <svg viewBox="0 0 100 150" aria-hidden="true"><defs><linearGradient id="tg" x2="0" y2="1"><stop stop-color="#6a4a34"/><stop offset=".78" stop-color="#3b2a1f"/><stop offset=".8" stop-color="#d9cdb8"/><stop offset="1" stop-color="#cbbd9f"/></linearGradient><clipPath id="tc"><path d="M20 58h60v72a12 12 0 0 1-12 12H32a12 12 0 0 1-12-12z"/></clipPath></defs>
+    <g clip-path="url(#tc)"><rect id="ldTierra" y="142" width="100" height="62" fill="url(#tg)"/></g>
+    <g id="ldBrote" style="transform-origin:50px 80px"><path d="M50 80C50 66 49 54 50 40" fill="none" stroke="#7fd36b" stroke-width="3" stroke-linecap="round"/><path d="M50 58C40 54 32 46 29 35C42 35 49 45 50 58Z" fill="#2fae4a"/><path d="M50 47C58 41 66 34 72 24C60 24 51 34 50 47Z" fill="#a8d84a"/></g>
+    <path d="M20 58h60v72a12 12 0 0 1-12 12H32a12 12 0 0 1-12-12zM16 58h68" fill="rgba(56,163,174,.08)" stroke="#1b2638" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <p>Preparando la tierra</p><div id="ldBarra"><i></i></div>
+</div>
+
+<div id="bg"></div><div id="puntos"></div>
+<div id="nombre" aria-hidden="true">Golden Hahnii</div>
+<div id="tarde" aria-hidden="true"><img src="img/santuario.webp" alt="" data-p="1"><img src="img/palmera.webp" alt="" data-p="2.2"><div id="velo"></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="foto" aria-hidden="true"><i></i><img alt=""></div>
+
+<div id="avance"><i></i></div>
+<header><img src="img/logo.webp" alt="Botel" width="900" height="432">
+  <button data-ir="1">Proyecto</button><button data-ir="4">Plantas</button><button data-ir="5">Comunidad</button><button data-ir="6">Encuéntranos</button></header>
+<nav id="indice" aria-label="Escenas"></nav>
+
+<main>
+  <section class="escena" id="s0" data-n="Inicio" style="height:170vh"><div class="fija"><div class="copy">
+    <img class="logo" src="img/logo.webp" alt="Botel: reutiliza, recicla, respira" width="900" height="432">
+    <h1>Economía circular al cuidado de la <span class="hl">naturaleza</span></h1>
+    <p>Botel transforma botellas de vidrio en macetas para plantas: naturaleza y residuo en un mismo objeto.</p>
+    <span class="baja">Acompaña a esta botella <svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v15M2 11l6 6 6-6"/></svg></span>
+  </div></div></section>
+
+  <section class="escena" id="s1" data-n="Nacimiento" style="height:460vh"><div class="fija"><div class="copy der">
+    <h2>Nacimiento de una <span class="hl">Botel</span></h2>
+    <ol class="pasos">
+      <li><b>Limpieza</b><span>La lavamos y le quitamos etiqueta, plásticos y tapa.</span></li>
+      <li><b>Corte</b><span>Un proceso térmico separa el cuello de la base.</span></li>
+      <li><b>Pulido</b><span>Eliminamos los cantos del vidrio.</span></li>
+      <li><b>Grabado</b><span>Recibe su marca y queda lista para una planta.</span></li>
+    </ol>
+  </div></div></section>
+
+  <section class="escena" id="s2" data-n="Trasplante" style="height:320vh"><div class="fija"><div class="copy">
+    <h2>Una botella, <span class="hl">una planta</span></h2>
+    <p>Lo que era un residuo ahora contiene a un ser vivo.</p>
+    <ol class="pasos">
+      <li><b>Piedras</b><span>Dejan que el agua escurra.</span></li>
+      <li><b>Sustrato</b><span>Suelto y con buen drenaje.</span></li>
+      <li><b>Planta</b><span>Y el vidrio vuelve a la vida.</span></li>
+    </ol>
+  </div></div></section>
+
+  <section class="escena" id="s3" data-n="Proyecto" style="height:190vh"><div class="fija"><div class="copy der">
+    <h2>Botellas de vidrio que vuelven a la vida como <span class="hl">macetas</span></h2>
+    <div class="bloques">
+      <div><h3>Quiénes somos</h3><p>Empresa emergente nacida en 2020 para pasar de la producción lineal a la <b>economía circular</b>.</p></div>
+      <div><h3>Qué hacemos</h3><p>Reutilizamos botellas de vidrio y las transformamos en <b>macetas para plantas vivas</b>, con cuidado ambiental en cada paso.</p></div>
+      <div><h3>Nuestra visión</h3><p>Hacer de <b>Andacollo</b> la cuna regional del cambio ambiental: un modelo que vecinos y turistas puedan ver y vivir.</p></div>
+      <div><h3>Nuestro aporte</h3><p>Un sistema productivo que <b>ahorra agua y reduce residuos</b>, aliado de las políticas ambientales de la comuna.</p></div>
+    </div>
+  </div></div></section>
+
+  <section class="escena" id="s4" data-n="Plantas" style="height:230vh"><div class="fija">
+    <div class="copy">
+      <h2>Sansevieria Golden Hahnii</h2>
+      <p class="precio">$24.990</p>
+      <p class="desc">Compacta y decorativa, con hojas en roseta y bordes amarillo dorado. Cada una es distinta: elige la tuya.</p>
+      <a class="btn pedir" target="_blank" rel="noopener">Quiero esta planta</a>
+    </div>
+    <div class="cuidados"><h3>Cuidados básicos</h3><ul>
+      <li><b>Luz</b>Indirecta, aunque tolera poca luz.</li>
+      <li><b>Riego</b>Moderado, solo con sustrato seco.</li>
+      <li><b>Temperatura</b>Entre 15 y 30 °C. Evitar heladas.</li>
+      <li><b>Mantención</b>Muy resistente, bajo mantenimiento.</li></ul></div>
+    <div class="minis" role="group" aria-label="Elige tu planta"></div>
+  </div></section>
+
+  <section class="escena" id="s5" data-n="Comunidad" style="height:250vh"><div class="fija"><div class="copy">
+    <div class="ocho" aria-hidden="true">8%</div>
+    <h2>de cada planta vendida es para el Santuario</h2>
+    <p>El Santuario de Andacollo es el alma de nuestra comuna: lo visitan miles de peregrinos cada año y es parte de quienes somos. Tu aporte ayuda a su mantenimiento y al cuidado de sus alrededores, sin costo extra para ti.</p>
+  </div></div></section>
+
+  <section class="escena" id="s6" data-n="Encuéntranos" style="height:320vh"><div class="fija"><div class="ruta">
+    <div><h2>Te esperamos en <span class="hl">Andacollo</span></h2><p>Ven a conocer nuestras macetas y elige tu planta. Estamos presentes de miércoles a domingo.</p></div>
+    <div class="paradas">
+      <div class="parada"><div class="lugar"></div><h3>Plaza de Andacollo</h3><p><b>Todos los domingos, 09:00 a 14:00 hrs.</b> Feria dominical, a pasos del Santuario.</p></div>
+      <div class="parada"><div class="lugar"></div><h3>Casa del Encuentro Ciudadano</h3><p><b>De miércoles a sábado.</b> Andacollo, región de Coquimbo.</p></div>
+      <div class="parada"><div class="lugar"></div><h3>O la pides ahora</h3><a class="btn pedir" target="_blank" rel="noopener">Pedir por WhatsApp</a></div>
+    </div>
+  </div></div></section>
+
+  <section id="cierre">
+    <img class="fondo" src="img/fondo-final.webp" alt="" loading="lazy">
+    <div class="contacto"><div>
+      <h2>¿Quieres tu planta Botel? <span class="hl">Escríbenos</span></h2>
+      <p>Cuéntanos qué buscas: una planta para tu hogar, un regalo, pedidos para tu empresa o una alianza para tu comunidad. Te respondemos por WhatsApp a la brevedad.</p>
+      <a class="btn" href="https://wa.me/56982913931?text=Hola%2C%20quiero%20saber%20de%20Botel%20y%20sus%20productos" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>
+      <a class="qr" href="https://wa.me/56982913931?text=Hola%2C%20quiero%20saber%20de%20Botel%20y%20sus%20productos" target="_blank" rel="noopener"><img src="img/qr.png" alt="Código QR para escribir a Botel por WhatsApp" width="798" height="798">Escanea con tu celular</a></div>
+    <div class="final"><img src="img/logo.webp" alt="Botel" width="900" height="432"><h2>Bienvenido al cambio de <span class="hl">paradigma</span></h2></div>
+    <footer><div class="cinta" aria-hidden="true"><div></div></div>
+      <p>© 2026 Botel SpA</p><a class="opd" href="https://opdacor.com/" target="_blank" rel="noopener">Powered by <b>opdacor.com</b><img src="img/opdacor.webp" alt="" width="28" height="28"></a></footer>
+  </section>
+</main>
+<div id="fallo" role="alert">No se pudo cargar el 3D. Revisa tu conexión a internet y vuelve a abrir la página.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="img/logo.js"></script>
+<script>
+const $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,k)=>a+(b-a)*k;
+const suave=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k)};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esMovil=()=>innerWidth<=760;
+
+/* ---------- Plantas: fotos de Canva. pot = ancho de la maceta en la foto, cx = su centro ---------- */
+const PLANTAS=[
+  {n:2,w:640,h:1020,pot:.688,cx:.453,fondo:'#cfe0a8'},{n:6,w:755,h:1079,pot:.644,cx:.486,fondo:'#e9dfa0'},
+  {n:3,w:732,h:1127,pot:.601,cx:.417,fondo:'#bfd9b4'},{n:4,w:727,h:1176,pot:.56,cx:.417,fondo:'#e4dcc0'},
+  {n:5,w:584,h:1183,pot:.705,cx:.57,fondo:'#d6e29a'},{n:8,w:609,h:1168,pot:.714,cx:.464,fondo:'#c3dcc6'},
+  {n:7,w:520,h:1178,pot:.831,cx:.521,fondo:'#e6e0ab'},{n:9,w:368,h:1146,pot:1,cx:.499,fondo:'#cbdcae'},
+  {n:1,w:423,h:1085,pot:.957,cx:.531,fondo:'#dfe2b6'}];
+let activa=0;
+const foto=$('#foto'), fImg=$('#foto img'), fSom=$('#foto i');
+PLANTAS.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML=`<img src="img/mini${p.n}.webp" alt="">`;b.setAttribute('aria-label',`Planta ${i+1} de ${PLANTAS.length}`);b.onclick=()=>elegir(i);$('.minis').append(b)});
+function elegir(i){
+  const cambia=i!==activa;activa=i;
+  $$('.minis button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  $$('.pedir').forEach(a=>a.href='https://wa.me/56982913931?text='+encodeURIComponent(`Hola, quiero la Sansevieria Golden Hahnii n.º ${i+1} de la página`));
+  const src=`img/sanse${PLANTAS[i].n}.webp`,nueva=new Image();
+  nueva.onload=()=>{if(activa!==i)return;fImg.src=src;fotoVista=i;
+    if(cambia&&!quieto)foto.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.16,1,.3,1)'})};
+  nueva.src=src;
+}
+let fotoVista=0;elegir(0);
+
+/* ---------- Scroll convertido en tiempo T: la escena i ocupa de i a i+0.8 ---------- */
+const escenas=$$('.escena'); let marcas=[];
+function medir(){marcas=[];escenas.forEach((s,i)=>{const h=s.firstElementChild.offsetHeight;marcas.push([s.offsetTop,i],[s.offsetTop+s.offsetHeight-h,i+.8])})}
+function tiempo(){const y=scrollY;for(let k=1;k<marcas.length;k++){const a=marcas[k-1],b=marcas[k];if(y<=b[0])return lerp(a[1],b[1],clamp((y-a[0])/(b[0]-a[0])))}return marcas[marcas.length-1][1]}
+const ir=i=>scrollTo({top:lerp(marcas[i*2][0],marcas[i*2+1][0],[0,.03,.05,.4,.4,.5,.05][i]),behavior:quieto?'auto':'smooth'});
+escenas.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<span>${s.dataset.n}</span><i></i>`;b.setAttribute('aria-label',s.dataset.n);b.onclick=()=>ir(i);$('#indice').append(b)});
+$$('[data-ir]').forEach(b=>b.onclick=()=>ir(+b.dataset.ir));
+{const s=['Reutiliza','Recicla','Respira','Vidrio que vuelve a la vida','Andacollo, cuna de un cambio','Plantas en botellas reutilizadas'].map(w=>`<span>${w}</span><i></i>`).join('');$('.cinta div').innerHTML=s+s}
+
+const raton={x:0,y:0,sx:0,sy:0};
+addEventListener('pointermove',e=>{raton.x=e.clientX/innerWidth*2-1;raton.y=1-e.clientY/innerHeight*2},{passive:true});
+
+/* ---------- Carga ---------- */
+const lista=new Promise(r=>{if(document.readyState==='complete')r();else addEventListener('load',r);setTimeout(r,6000)});
+let listo=false;lista.then(()=>listo=true);
+{let p=0;const paso=()=>{p=Math.min(listo?1:.85,p+(quieto?1:.022));
+  const h=62*Math.min(1,p/.7);$('#ldTierra').setAttribute('y',142-h);$('#ldBrote').style.transform=`scale(${suave(.62,1,p)})`;$('#ldBarra i').style.transform=`scaleX(${p})`;
+  if(p<1)setTimeout(paso,16);else{$('#carga').classList.add('fin');document.body.classList.remove('cargando')}};paso()}
+
+if(window.THREE)iniciar();else $('#fallo').style.display='block';
+
+function iniciar(){
+let gl;try{gl=new THREE.WebGLRenderer({canvas:$('#gl'),alpha:true,antialias:true})}catch(e){$('#fallo').style.display='block';return}
+gl.outputEncoding=THREE.sRGBEncoding;
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+const escena=new THREE.Scene(), ALTO=6;
+const cam=new THREE.PerspectiveCamera(30,1,.1,60);cam.position.z=ALTO/2/Math.tan(Math.PI/12);
+escena.add(new THREE.HemisphereLight(0xffffff,0x8a7a66,.9));
+const luz=new THREE.DirectionalLight(0xfff2dc,.95);luz.position.set(-3,5,6);escena.add(luz);
+let ancho=ALTO, semilla=7;const azar=()=>{semilla=(semilla*16807)%2147483647;return semilla/2147483647};
+
+/* ---------- Vidrio ---------- */
+function vidrio(color,alfa=1){
+  const base={uniforms:{tinte:{value:new THREE.Color(color)},alfa:{value:alfa},denso:{value:0}},transparent:true,depthWrite:false,
+    vertexShader:`varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`uniform vec3 tinte;uniform float alfa,denso;varying vec3 n,v;
+    void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;
+      float f=pow(1.-abs(dot(N,normalize(v))),1.8);
+      float brillo=smoothstep(.09,.05,abs(N.x+.52))*.55+smoothstep(.035,.012,abs(N.x-.7))*.45;
+      brillo*=smoothstep(.75,.3,abs(N.y))*(1.-denso*.6);
+      if(!gl_FrontFacing)brillo*=.15;
+      vec3 c=mix(mix(tinte,vec3(1.),.16),tinte*.34,f);
+      gl_FragColor=vec4(mix(c,vec3(1.),brillo),clamp(.34+denso*.22+.58*f+brillo,0.,.97)*alfa);}`};
+  const tras=new THREE.ShaderMaterial({...base,side:THREE.BackSide}),frente=new THREE.ShaderMaterial({...base,side:THREE.FrontSide});
+  frente.uniforms=tras.uniforms;return{tras,frente,u:tras.uniforms};
+}
+const torno=pts=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),64), CORTE=1.25;
+const gBase=torno([[.001,.09],[.25,.07],[.36,0],[.42,.02],[.465,.07],[.49,.16],[.5,.3],[.5,.6],[.5,CORTE]]);
+const hombro=new THREE.CatmullRomCurve3([[.5,1.95],[.475,2.12],[.38,2.32],[.25,2.5],[.18,2.68],[.165,2.9]].map(p=>new THREE.Vector3(...p,0))).getPoints(26).map(p=>[p.x,p.y]);
+const gCuello=torno([[.5,CORTE],[.5,1.6],...hombro,[.163,3.04],[.2,3.05],[.205,3.12],[.2,3.19],[.165,3.2]]);
+const pieza=(geo,mat)=>{const g=new THREE.Group(),a=new THREE.Mesh(geo,mat.tras),b=new THREE.Mesh(geo,mat.frente);a.renderOrder=1;b.renderOrder=4;g.add(a,b);return g};
+
+/* ---------- Botella protagonista ---------- */
+const actor=new THREE.Group(),cuerpo=new THREE.Group();escena.add(actor);actor.add(cuerpo);
+const mBase=vidrio('#4f7f52'),mCuello=vidrio('#4f7f52');
+cuerpo.add(pieza(gBase,mBase));
+const cuello=new THREE.Group(),gc=pieza(gCuello,mCuello);gc.position.y=-2.1;cuello.add(gc);cuerpo.add(cuello);
+
+const curva=(tex,w,h,y,r)=>{const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}),a=w/r;tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40,1,true,-a/2,a),m);o.position.y=y;o.renderOrder=5;cuerpo.add(o);return o};
+const et=document.createElement('canvas');et.width=512;et.height=256;{const x=et.getContext('2d');
+  x.fillStyle='#e9dfc6';x.beginPath();x.moveTo(8,20);for(let i=0;i<=16;i++)x.lineTo(8+i*31,10+azar()*16);for(let i=16;i>=0;i--)x.lineTo(8+i*31,234+azar()*18);x.fill();
+  x.strokeStyle='#8f4a34';x.lineWidth=6;x.strokeRect(40,46,432,164);x.fillStyle='#8f4a34';x.textAlign='center';x.font='800 58px Montserrat,Arial,sans-serif';x.fillText('UN SOLO USO',256,150,390)}
+const etiqueta=curva(new THREE.CanvasTexture(et),1.0,.72,.72,.508);
+const marca=curva(new THREE.TextureLoader().load(LOGO),.8,.384,.9,.505);
+
+class Aro extends THREE.Curve{getPoint(t,o=new THREE.Vector3()){const a=t*Math.PI*2;return o.set(Math.sin(a)*.505,0,Math.cos(a)*.505)}}
+const gAro=new THREE.TubeGeometry(new Aro(),120,.014,8,false);
+const aro=new THREE.Mesh(gAro,new THREE.MeshBasicMaterial({color:C('#ff8a1f'),transparent:true}));aro.position.y=CORTE;aro.renderOrder=6;cuerpo.add(aro);
+const chispas=new THREE.InstancedMesh(new THREE.SphereGeometry(.016,6,5),new THREE.MeshBasicMaterial({color:C('#ffc14d')}),36);chispas.frustumCulled=false;cuerpo.add(chispas);
+const datosCh=Array.from({length:36},()=>({f:azar(),x:azar()-.5,y:azar(),z:azar()}));
+const gotas=new THREE.InstancedMesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:C('#bfe6ee'),transparent:true,opacity:.85}),60);gotas.frustumCulled=false;cuerpo.add(gotas);
+const datosGo=Array.from({length:60},()=>({a:azar()*6.283,f:azar(),s:.4+azar()*.9}));
+const bruto=C('#23291f'),pulido=C('#7fa060');
+const borde=new THREE.Mesh(new THREE.TorusGeometry(.494,.02,10,72),new THREE.MeshStandardMaterial({color:bruto.clone(),roughness:.3,transparent:true}));borde.rotation.x=Math.PI/2;borde.position.y=CORTE;borde.renderOrder=6;cuerpo.add(borde);
+const so=document.createElement('canvas');so.width=so.height=128;{const x=so.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(20,25,30,.6)');g.addColorStop(.45,'rgba(20,25,30,.28)');g.addColorStop(1,'rgba(20,25,30,0)');x.fillStyle=g;x.fillRect(0,0,128,128)}
+const sombra=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(so),transparent:true,depthWrite:false}));sombra.rotation.x=-Math.PI/2;sombra.position.y=-.02;cuerpo.add(sombra);
+
+/* ---------- Piedras y sustrato ---------- */
+const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3();
+const poner=(im,i,x,y,z,s,r)=>im.setMatrixAt(i,M.compose(P.set(x,y,z),Q.setFromEuler(E.set(r,r*1.7,r*.6)),S.set(s,s*.8,s)));
+function lluvia(n,tonos,fn){const im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),n);im.frustumCulled=false;const d=[];
+  for(let i=0;i<n;i++){d.push(fn(i));im.setColorAt(i,C(tonos[i%tonos.length]))}cuerpo.add(im);return{im,d}}
+const enDisco=r=>{const a=azar()*6.283,q=Math.sqrt(azar())*r;return[Math.cos(a)*q,Math.sin(a)*q]};
+const piedras=lluvia(95,['#b9b3a6','#8f8b84','#d4cdbd','#a08f7c'],i=>{const[x,z]=enDisco(.38);return{x,z,y:.12+(i/95)*.2,s:.055+azar()*.03,r:azar()*6,d:i/95*.7+azar()*.05}});
+const granos=lluvia(260,['#4a3324','#38261b','#5d422f'],i=>{const[x,z]=enDisco(.44);return{x,z,y:1.06+azar()*.03,s:.024+azar()*.026,r:azar()*6,d:i/260*.72}});
+const tierra=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,1,48).translate(0,.5,0),new THREE.MeshStandardMaterial({color:C('#35251b'),roughness:1}));tierra.position.y=.3;cuerpo.add(tierra);
+function caer(g,q,nivel){g.im.visible=q>0;if(q<=0)return;
+  g.d.forEach((o,i)=>{const k=clamp((q-o.d)/.25),rest=nivel?Math.max(.34,nivel(o)):o.y;
+    const y=k<.85?lerp(4.2,rest,(k/.85)**2):rest+Math.sin((k-.85)/.15*Math.PI)*.05;
+    poner(g.im,i,o.x,y,o.z,k>0?o.s:0,o.r+(1-k)*5)});g.im.instanceMatrix.needsUpdate=true}
+
+/* ---------- Sansevieria Golden Hahnii en 3D ---------- */
+function hoja({largo,ancho:w,a0,curva,pliegue,i}){
+  const nu=26,nv=12,pos=[],col=[],idx=[];let y=0,z=0,ua=0;
+  for(let a1=0;a1<=nu;a1++){const u=1-Math.pow(1-a1/nu,1.5),a=a0+curva*u*u,hw=w*Math.pow(Math.sin(Math.PI*(.13+.87*Math.pow(u,.9))),.85);
+    y+=Math.cos(a)*largo*(u-ua);z+=Math.sin(a)*largo*(u-ua);ua=u;
+    for(let j=0;j<=nv;j++){const v=j/nv*2-1,b=Math.abs(v),h=pliegue*hw*v*v;pos.push(v*hw,y+Math.sin(a)*h,z-Math.cos(a)*h);
+      const veta=Math.sin(u*38+Math.sin(v*4+i)*2)*.5+.5,c=C(b>.95||u>.97?'#2f5527':b>.42?'#dedb4e':'#8f9f68');
+      if(b<=.95&&u<=.97)c.lerp(C(b>.42?'#c6cf46':'#c9cf8e'),veta*.55);col.push(c.r,c.g,c.b)}}
+  for(let p=0;p<nu;p++)for(let j=0;j<nv;j++){const a=p*(nv+1)+j,b=a+nv+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g}
+const mHoja=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.5});
+const planta=new THREE.Group();planta.position.y=1.02;cuerpo.add(planta);
+for(let i=0;i<9;i++){const k=i/9,m=new THREE.Mesh(hoja({largo:lerp(1.12,.85,k)+azar()*.16,ancho:lerp(.24,.17,k),a0:lerp(.62,.05,k),curva:lerp(.42,.1,k),pliegue:.5,i}),mHoja),e=new THREE.Group();
+  m.position.z=.06*(1-k)+.02;m.userData.d=(1-k)*.45;e.rotation.y=i*2.39996+.5;e.add(m);planta.add(e)}
+
+/* ---------- Botellas del fondo ---------- */
+const fondo=[['#6b8f71',-.62,.86,-5,.8],['#9a7b4f',.92,.62,-6,-.6],['#7f9aa0',-.15,-.78,-7,1.9],['#6b8f71',.85,-.75,-4,-2.2],['#9a7b4f',-.97,-.7,-5,.3],['#7f9aa0',.1,.85,-8,1.2]].map(([c,x,y,z,r])=>{
+  const m=vidrio(c,.42),g=new THREE.Group(),a=pieza(gBase,m),b=pieza(gCuello,m);a.position.y=b.position.y=-1.6;g.add(a,b);escena.add(g);return{g,m,x,y,z,r}});
+
+/* ---------- Recorrido: [T, x, y, escala, inclinación x, inclinación z]; x,y de -1 a 1 ---------- */
+const RUTA={
+  pc:[[0,.44,-.02,1.36,.12,-.38],[.8,.32,0,1.3,.12,-.2],[1.03,-.44,-.02,1.26,.12,0],[1.38,-.44,-.02,1.26,.12,0],[1.6,-.44,-.16,1.75,.2,0],[1.8,-.44,-.16,1.75,.2,0],[2.05,.42,-.34,1.5,.36,0],[2.5,.42,-.34,1.5,.34,0],[2.8,.42,-.3,1.55,.2,0],[3.05,-.6,-.3,1.5,.16,0],[3.72,-.6,-.3,1.5,.16,0],[4,-.02,-.23,1.42,.16,0],[4.8,-.02,-.23,1.42,.16,0],[5.05,.7,-.54,.95,.12,0],[5.8,.7,-.54,.95,.12,0]],
+  movil:[[0,.1,.42,.84,.12,-.34],[.8,0,.42,.84,.12,-.15],[1.03,0,.4,.88,.12,0],[1.38,0,.4,.88,.12,0],[1.6,0,.27,1.12,.2,0],[1.8,0,.27,1.12,.2,0],[2.05,0,.16,.98,.36,0],[2.5,0,.16,.98,.34,0],[2.8,0,.17,.96,.2,0],[3.05,0,.36,.68,.16,0],[3.72,0,.36,.68,.16,0],[4,-.02,.13,.95,.16,0],[4.8,-.02,.13,.95,.16,0],[5.05,.5,-.72,.56,.12,0],[5.8,.5,-.72,.56,.12,0]]};
+function pose(T){const r=esMovil()?RUTA.movil:RUTA.pc;let k=1;while(k<r.length-1&&T>r[k][0])k++;
+  const a=r[k-1],b=r[k],s=suave(a[0],b[0],T),o=a.map((v,i)=>lerp(v,b[i],s));const j=esMovil()?1:Math.min(1,cam.aspect/1.5);return{x:o[1]*ancho/2,y:o[2]*ALTO/2,s:o[3]*j,rx:o[4],rz:o[5]}}
+const lugares=$$('.lugar');
+function parada(i){const b=lugares[i].getBoundingClientRect(),u=ALTO/innerHeight,s=b.height*u/3.1;return{x:(b.left+b.width/2-innerWidth/2)*u,y:(innerHeight/2-b.bottom)*u+.75*s,s,rx:.12,rz:0}}
+const mezcla=(a,b,k)=>Object.fromEntries(Object.keys(a).map(c=>[c,lerp(a[c],b[c],k)]));
+
+/* ---------- Ambiente ---------- */
+const papel=new THREE.Color('#f2f1eb'),prod=new THREE.Color(PLANTAS[0].fondo),aux=new THREE.Color(),aux2=new THREE.Color();
+const fondos=[[0,'#d3d6d0'],[.8,'#dcded7'],[1.1,'#e8e8e0'],[1.8,'#f2f1eb'],[2.4,'#f2f1eb'],[2.8,'#e6efd6'],[3.2,'#f2f1eb']].map(([t,c])=>[t,new THREE.Color(c)]);
+const copias=escenas.slice(0,6).map(s=>$$('.copy,.cuidados,.minis',s)),pasos1=$$('#s1 .pasos li'),pasos2=$$('#s2 .pasos li'),capas=$$('#tarde img'),puntos=$$('#indice button');
+const visible=(i,T)=>{const m=esMovil();return(i?suave(i-(m?.07:.13),i,T):1)*(1-suave(i+.81,i+(m?.88:.94),T))};
+const marcar=(li,vs)=>li.forEach((p,i)=>{p.style.setProperty('--v',vs[i]);p.classList.toggle('on',vs[i]>.02)});
+const cierre=$('#cierre'),tarde=$('#tarde'),cab=$('header'),bg=$('#bg'),nombre=$('#nombre'),ocho=$('.ocho'),avance=$('#avance i');
+function interfaz(T){
+  let k=1;while(k<fondos.length-1&&T>fondos[k][0])k++;
+  aux.copy(fondos[k-1][1]).lerp(fondos[k][1],suave(fondos[k-1][0],fondos[k][0],T)).lerp(prod,suave(3.8,4,T)).lerp(papel,suave(5,5.4,T));
+  bg.style.background='#'+aux.getHexString();
+  copias.forEach((l,i)=>{const v=visible(i,T);l.forEach(c=>{c.style.opacity=v;c.style.visibility=v<.02?'hidden':''})});
+  const a=(T-1)/.8,b=(T-2)/.8;
+  marcar(pasos1,[clamp((a-.02)/.2),clamp((a-.25)/.33),clamp((a-.6)/.18),clamp((a-.8)/.14)]);
+  marcar(pasos2,[clamp((b-.02)/.3),clamp((b-.32)/.28),clamp((b-.6)/.32)]);
+  nombre.style.opacity=visible(4,T)*.6;
+  const d=suave(4.84,4.99,T)*(1-suave(5.82,5.97,T));tarde.style.opacity=d;tarde.style.visibility=d?'':'hidden';
+  document.body.classList.toggle('noche',d>.5);cab.classList.toggle('con',T>.86);cab.classList.toggle('solida',scrollY>cierre.offsetTop-90);
+  if(d){const sube=1-suave(4.86,5.3,T),sig=clamp((T-5.3)/.6);capas.forEach(c=>{const p=+c.dataset.p;c.style.transform=`translate3d(${-raton.sx*p*9}px,${sube*p*24+sig*p*1.2}vh,0) scale(${1+sig*.02*p})`})}
+  ocho.textContent=Math.round(8*suave(5,5.35,T))+'%';
+  avance.style.transform=`scaleX(${scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)})`;
+  const act=clamp(Math.floor(T+.1),0,6);puntos.forEach((q,i)=>i===act?q.setAttribute('aria-current','step'):q.removeAttribute('aria-current'));
+}
+function medidas(){gl.setPixelRatio(Math.min(devicePixelRatio,esMovil()?1.75:2));gl.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ancho=ALTO*cam.aspect;medir()}
+addEventListener('resize',medidas);medidas();document.fonts?.ready.then(medir);lista.then(medir);
+
+/* La foto real ocupa el lugar exacto de la maceta 3D */
+function ponerFoto(p,v,T){
+  foto.style.visibility=v>0?'visible':'hidden';if(!v)return;
+  const o=PLANTAS[fotoVista],u=innerHeight/ALTO,maceta=p.s*u,w=maceta/o.pot,h=w*o.h/o.w,x=innerWidth/2+p.x*u,y=innerHeight/2-(p.y-.78*p.s)*u;
+  fImg.style.width=w+'px';fImg.style.height=h+'px';fImg.style.opacity=v;
+  fImg.style.transformOrigin=`${o.cx*100}% 100%`;fImg.style.transform=`translate(${x-w*o.cx}px,${y-h}px) perspective(1200px) rotateY(${raton.sx*9}deg) rotate(${raton.sx*.8+(p.giro||0)}deg)`;
+  const sw=maceta*1.75;fSom.style.cssText=`width:${sw}px;height:${sw*.24}px;opacity:${v*.75};transform:translate(${x-sw/2}px,${y-sw*.15}px)`;
+}
+
+let T=tiempo(),antes=performance.now();
+function cuadro(ahora){
+  const dt=Math.min(.1,(ahora-antes)/1000),t=quieto?0:ahora/1000;antes=ahora;
+  const meta=tiempo();T=quieto?meta:lerp(T,meta,1-Math.exp(-dt*7));if(Math.abs(meta-T)<.0004)T=meta;
+  const km=1-Math.exp(-dt*5);raton.sx=lerp(raton.sx,quieto?0:raton.x,km);raton.sy=lerp(raton.sy,quieto?0:raton.y,km);
+  prod.lerp(aux2.set(PLANTAS[activa].fondo),quieto?1:1-Math.exp(-dt*4));
+
+  let p=pose(Math.min(T,5.8));
+  if(T>5.8){const q=(T-6)/.8,a=suave(.15,.42,q),b=suave(.52,.8,q);let d=mezcla(parada(0),parada(1),a);if(b>0)d=mezcla(parada(1),parada(2),b);
+    d.y+=(Math.sin(a*Math.PI)+Math.sin(b*Math.PI))*.4;p=mezcla(p,d,suave(5.8,6,T));p.giro=Math.sin((a+b)*Math.PI*2)*5}
+  const real=suave(3.86,3.99,T);ponerFoto(p,real,T);gl.domElement.style.opacity=1-suave(3.92,4.02,T);
+
+  if(T<4.05){
+    const suelto=1-suave(.75,1.03,T);
+    actor.position.set(p.x+raton.sx*(.38*suelto+.04),p.y+raton.sy*.28*suelto+Math.sin(t*1.1)*.07*suelto,0);actor.scale.setScalar(p.s);
+    actor.rotation.set(p.rx-raton.sy*(.4*suelto+.05),0,p.rz-raton.sx*.28*suelto+Math.sin(t*.7)*.05*suelto);
+
+    /* Limpieza, corte, pulido, grabado */
+    const c=(T-1)/.8,sep=suave(.44,.6,c),barrido=clamp((c-.25)/.18),pule=suave(.6,.8,c);
+    cuerpo.rotation.y=raton.sx*(.7*suelto+.3)+pule*Math.PI*2;
+    cuerpo.position.y=-lerp(1.6,.75,suave(.44,.62,c));
+    const quita=suave(.05,.22,c);etiqueta.visible=quita<1;etiqueta.material.opacity=1-quita;etiqueta.position.set(0,.72-quita*.55,quita*.25);etiqueta.rotation.z=-quita*.35;
+    const lava=suave(0,.05,c)*(1-suave(.2,.26,c));gotas.visible=lava>0;
+    if(lava){datosGo.forEach((o,i)=>{const k=(o.f+t*.55*o.s+c*4)%1;poner(gotas,i,Math.sin(o.a)*(.53+k*.03),lerp(2.0,-.1,k*k),Math.cos(o.a)*(.53+k*.03),lava*o.s*(1-k*.4),0)});gotas.instanceMatrix.needsUpdate=true}
+    cuello.visible=sep<1;cuello.position.set(sep*sep*.75,2.1+sep*1.15,0);cuello.rotation.z=-sep*.7;mCuello.u.alfa.value=1-suave(.5,1,sep);
+    aro.visible=barrido>0&&c<.52;gAro.setDrawRange(0,Math.floor(barrido*120)*48);aro.material.opacity=1-suave(.44,.52,c);
+    chispas.visible=barrido>0&&barrido<1||pule>0&&pule<1;
+    if(chispas.visible){const enPule=pule>0,a=enPule?1.2:barrido*Math.PI*2;datosCh.forEach((o,i)=>{const k=(t*1.6+o.f+c*6)%1,r=.51+k*.5*o.z;poner(chispas,i,Math.sin(a+o.x*k)*r,CORTE+(o.y*.7*k-k*k*.7),Math.cos(a+o.x*k)*r,(1-k)*(enPule?.6:1),0)});chispas.instanceMatrix.needsUpdate=true}
+    borde.visible=sep>0;borde.material.opacity=suave(0,.3,sep);borde.material.color.copy(bruto).lerp(pulido,pule);
+    marca.material.opacity=suave(.8,.94,c);marca.visible=marca.material.opacity>0;
+    sombra.material.opacity=suave(.5,.8,c);
+
+    /* Relleno y brote */
+    const q=(T-2)/.8,nt=suave(.34,.6,q);
+    caer(piedras,clamp((q-.02)/.3)*.98);tierra.visible=nt>.01;tierra.scale.y=Math.max(.001,.76*nt);caer(granos,clamp((q-.32)/.28),o=>lerp(.3,o.y,nt));
+    const brote=clamp((q-.6)/.36);planta.visible=brote>0;
+    planta.children.forEach((e,j)=>{const m=e.children[0],k=suave(m.userData.d,m.userData.d+.55,brote);m.scale.setScalar(Math.max(.001,k));m.rotation.x=(k-1)*.5+Math.sin(t*1.2+j)*.014});
+
+    aux2.set('#7b8d72').lerp(aux.set('#3f7a2c'),suave(0,.24,c));mBase.u.tinte.value.copy(aux2);mCuello.u.tinte.value.copy(aux2);mBase.u.denso.value=nt;
+
+    const f=1-suave(.7,1.03,T);
+    fondo.forEach((o,i)=>{o.g.visible=f>0&&!(esMovil()&&o.y<0);if(!o.g.visible)return;const e=1-o.z/cam.position.z;
+      o.g.position.set((o.x*ancho/2+raton.sx*-.25*(i%3+1)*.6)*e,(o.y*ALTO/2+T*(2+i*.4)+Math.sin(t*.6+i)*.1)*e,o.z);o.g.rotation.set(.2,0,o.r+Math.sin(t*.3+i)*.15+T*.5);o.m.u.alfa.value=.42*f});
+    gl.render(escena,cam);
+  }
+  interfaz(T);requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+}
+</script>
+</body>
+</html>
